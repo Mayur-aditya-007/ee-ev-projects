@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local telemetry and generated plots (regenerate; do not commit lab data)
+*.sqlite3
+**/plots/*.png
+**/plots/*.svg
+
+# PlatformIO / embedded
+.pio/
+.pioenvs/
+.piolibdeps/
+firmware/**/secrets.h
+
+# Node (the dashboard is plain HTML; ignore deps if a frontend is added later)
+node_modules/
+npm-debug.log*
+
+# KiCad backups and local cache
+*-backups/
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.kicad_pro-bak
+fp-info-cache
+~*.lck
+*.lck
+\#auto_saved_files\#
+
+# LTspice local output
+*.raw
+*.fft
+*.op.raw
+
+# Secrets and OS
+.env
+.DS_Store
+*.swp

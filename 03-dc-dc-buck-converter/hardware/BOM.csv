@@ -1,0 +1,14 @@
+Qty,Reference,Part,Value / example,Approx INR (rough estimate late 2026),Notes
+1,U1,ESP32 DevKit V1,ESP32-WROOM-32,400,Logic PWM and ADC only. Not a power switch.
+1,U2,Gate driver or a ready buck module you can probe,IR2101-class or a 5 V buck eval board,150,Use this if you build the discrete stage. A module is enough for the first efficiency log.
+1,Q1,N-MOSFET,logic-level 30 V or higher logic MOSFET such as IRLZ44N,25,High-side still needs a driver. Do not drive the gate from GPIO18.
+1,D1,Schottky diode,SS54 5 A 40 V,15,Async freewheel. Expect a few hundred mW at 2 A.
+1,L1,Power inductor,47 uH 5 A,80,Pick saturation current above the calculator Ipeak. 47 uH is the stock value near the ~51 uH result.
+2,C1 C2,Output capacitor,100 uF 25 V low-ESR plus 100 nF ceramic,25,100 uF is larger than the ~17 uF minimum. Extra C cuts ripple.
+1,C3,Input capacitor,100 uF 25 V close to the switch,15,Local energy for the switch.
+2,R1 R2,Feedback divider,10 k 1% and 10 k 1%,4,5 V at the output becomes 2.5 V at the ESP32 ADC.
+1,R3,Gate resistor,10 ohm,2,Only if a driver is already in the circuit.
+1,F1,Fuse,3 A slow,20,In series with the 12 V input.
+1,Rload,Dummy load,2.5 ohm 15 W or higher,60,"5 V / 2 A = 2.5 ohm. Dissipation is 10 W. The resistor will get hot."
+1,PSU,Bench supply,12 V 3 A current-limited,1200,Skip this row if you already have a bench supply. Do not wire this starter to mains.
+1,—,Breadboard or copper-clad plus wire,—,200,Keep the switch-diode-input cap loop short.

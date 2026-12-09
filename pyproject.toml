@@ -1,0 +1,28 @@
+[project]
+name = "ee-ev-projects"
+version = "0.1.0"
+description = "Portfolio starters for BMS, CAN, buck conversion, and BLDC control."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = [
+  "01-battery-monitoring-system/tests",
+  "02-can-bus-network/tests",
+  "03-dc-dc-buck-converter/tests",
+  "04-bldc-motor-control/tests",
+]
+pythonpath = [
+  "01-battery-monitoring-system",
+  "02-can-bus-network",
+  "03-dc-dc-buck-converter",
+  "04-bldc-motor-control",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".pio", "firmware"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

@@ -1,0 +1,20 @@
+(kicad_sch
+	(version 20231120)
+	(generator "ee-ev-projects")
+	(generator_version "8.0")
+	(uuid "7c2a9e10-6b14-4d3a-9f20-01b0c0ffee01")
+	(paper "A4")
+	(title_block
+		(title "Async buck 12V to 5V — skeleton")
+		(date "2026-12-09")
+		(rev "0.1")
+		(comment 1 "Draw the power stage from hardware/SCHEMATIC_NOTES.md before fabricating.")
+		(comment 2 "Stock passives: 47 uH, 100 uF, SS54, 10k/10k feedback.")
+	)
+	(lib_symbols)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)
