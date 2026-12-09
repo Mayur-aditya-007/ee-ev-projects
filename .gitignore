@@ -14,6 +14,11 @@ htmlcov/
 *.sqlite3
 **/plots/*.png
 **/plots/*.svg
+01-battery-monitoring-system/research-ekf-soc/results/*.png
+01-battery-monitoring-system/research-ekf-soc/results/*.csv
+
+# CALCE / NASA cell logs. Download them locally; do not commit the files.
+01-battery-monitoring-system/research-ekf-soc/data/
 
 # PlatformIO / embedded
 .pio/

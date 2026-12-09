@@ -88,6 +88,8 @@ A missing INA219, an open NTC, or a pack reading under 0.2 V forces the relay op
 
 SoC (`firmware/src/soc.cpp`, same table and 30 s blend as `bms/soc.py`) stays `null` until the pack is seen at rest (`|I| ≤ 50 mA`), then blends toward the OCV curve whenever it rests again. The curve is a representative NMC/NCA shape. Swap in your cell's table before quoting SoC.
 
+A separate study, [`research-ekf-soc/`](research-ekf-soc/), is an implementation of Plett's 2004 EKF on a 1-RC model (his enhanced self-correcting model with one filter pole and no hysteresis). The online estimator in this firmware is still the coulomb counter above. The EKF is not in the flashed loop yet.
+
 JSON on serial about twice a second, and HTTP POST about once a second when Wi-Fi is up:
 
 ```json

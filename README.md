@@ -8,7 +8,7 @@ The code in each folder is a starter I can buy parts for and build. Simulations 
 
 | Folder | What it is | Shows | Status |
 | --- | --- | --- | --- |
-| [`01-battery-monitoring-system`](01-battery-monitoring-system/) | ESP32 pack monitor: cell voltage, INA219 current, NTC, latched OV/UV/OC/OT, relay cutoff, coulomb-count + OCV SoC, Wi-Fi JSON into a small dashboard | Embedded C++, I2C, ADC, protection logic, SoC | Starter ready. Hardware not built. |
+| [`01-battery-monitoring-system`](01-battery-monitoring-system/) | ESP32 pack monitor: cell voltage, INA219 current, NTC, latched OV/UV/OC/OT, relay cutoff, coulomb-count + OCV SoC, Wi-Fi JSON into a small dashboard. [`research-ekf-soc/`](01-battery-monitoring-system/research-ekf-soc/) implements Plett's 2004 EKF on a 1-RC model. | Embedded C++, I2C, ADC, protection logic, SoC, EKF | Starter ready. Hardware not built. CALCE results TBD. |
 | [`02-can-bus-network`](02-can-bus-network/) | Two ESP32 TWAI nodes, a DBC file, and a Python logger (`python-can` + `cantools`) with a virtual-bus demo | CAN, DBC, tooling | Starter ready. Hardware not built. |
 | [`03-dc-dc-buck-converter`](03-dc-dc-buck-converter/) | Design calculator, averaged and switched simulation, LTspice netlist, closed-loop PWM sketch, KiCad skeleton, efficiency procedure | Power electronics, control, PCB start | Starter ready. Hardware not built. |
 | [`04-bldc-motor-control`](04-bldc-motor-control/) | Six-step and dq speed simulations, plus firmware for hall six-step (L6234-class) or a hobby ESC pulse | Motor control, commutation, PI | Starter ready. Hardware not built. |
@@ -31,7 +31,7 @@ Checklist, same shape on every project until the bench work exists:
 | Power electronics (buck, ripple, CCM, loss split) | 03 |
 | Feedback control (PI, anti-windup, inner/outer loops) | 03 firmware and simulation, 04 |
 | Motor control (six-step, a dq/FOC average model) | 04 |
-| BMS ideas (limits, coulomb counting, OCV, cutoff) | 01, 02 |
+| BMS ideas (limits, coulomb counting, OCV, cutoff, EKF SoC) | 01, including [`research-ekf-soc`](01-battery-monitoring-system/research-ekf-soc/), and 02 |
 | Python as the stand-in for a MATLAB/Simulink study | 03, 04 |
 | PCB (KiCad skeleton, BOM, schematic notes) | 03 |
 

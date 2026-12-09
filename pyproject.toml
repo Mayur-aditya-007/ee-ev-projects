@@ -11,9 +11,11 @@ testpaths = [
   "02-can-bus-network/tests",
   "03-dc-dc-buck-converter/tests",
   "04-bldc-motor-control/tests",
+  "01-battery-monitoring-system/research-ekf-soc/tests",
 ]
 pythonpath = [
   "01-battery-monitoring-system",
+  "01-battery-monitoring-system/research-ekf-soc",
   "02-can-bus-network",
   "03-dc-dc-buck-converter",
   "04-bldc-motor-control",
