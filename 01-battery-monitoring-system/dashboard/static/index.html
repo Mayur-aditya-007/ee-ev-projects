@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pack monitor</title>
+  <style>
+    :root {
+      --bg: #101410;
+      --panel: #1a221c;
+      --line: #2c3a30;
+      --text: #e6f0e6;
+      --muted: #8ea394;
+      --ok: #9bd36a;
+      --warn: #e2b656;
+      --fault: #ef6b4a;
+      --v: #7fd0c4;
+      --i: #e2b656;
+      --t: #ef8b6a;
+      --s: #9bd36a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header, main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+    header { padding-bottom: 0; }
+    h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 6px; }
+    p.lead { margin: 0; color: var(--muted); line-height: 1.45; }
+    .status { margin-top: 12px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .card, .chart, table {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .card { padding: 12px 14px; }
+    .card .k { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    .card .v { font-family: ui-monospace, monospace; font-size: 1.6rem; margin-top: 4px; }
+    .card .u { color: var(--muted); font-size: 0.85rem; margin-left: 4px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .pill { border-radius: 999px; padding: 3px 10px; font-size: 0.78rem; border: 1px solid var(--line); }
+    .pill.ok { color: var(--ok); }
+    .pill.warn { color: var(--warn); }
+    .pill.fault { color: var(--fault); }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .chart { padding: 10px 12px 12px; }
+    .chart h2 { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    canvas { width: 100%; height: 160px; display: block; }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    footer { max-width: 1100px; margin: 0 auto; padding: 8px 20px 28px; color: var(--muted); font-size: 0.8rem; }
+    @media (max-width: 800px) {
+      .grid, .charts { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .grid, .charts { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pack monitor</h1>
+    <p class="lead">Live view of whatever the ESP32 posts. Numbers below are device readings stored by this page, not a simulation.</p>
+    <div class="status" id="status">Waiting for the first sample.</div>
+    <div class="pills" id="pills"></div>
+  </header>
+  <main>
+    <section class="grid">
+      <article class="card"><div class="k">Pack</div><div class="v" id="pack">—<span class="u">V</span></div></article>
+      <article class="card"><div class="k">Current</div><div class="v" id="amps">—<span class="u">A</span></div></article>
+      <article class="card"><div class="k">Temperature</div><div class="v" id="temp">—<span class="u">°C</span></div></article>
+      <article class="card"><div class="k">SoC</div><div class="v" id="soc">—<span class="u">%</span></div></article>
+    </section>
+    <section class="charts">
+      <article class="chart"><h2>Pack voltage</h2><canvas id="c-v" width="480" height="160"></canvas></article>
+      <article class="chart"><h2>Current (discharge positive)</h2><canvas id="c-i" width="480" height="160"></canvas></article>
+      <article class="chart"><h2>Temperature</h2><canvas id="c-t" width="480" height="160"></canvas></article>
+      <article class="chart"><h2>State of charge</h2><canvas id="c-s" width="480" height="160"></canvas></article>
+    </section>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Received (UTC)</th><th>Pack V</th><th>Cells</th><th>A</th><th>°C</th><th>SoC</th><th>Flags</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+  </main>
+  <footer>Cutoff and fault flags come from the firmware. This page does not command the relay.</footer>
+  <script>
+    const fmt = (n, digits) => (n === null || n === undefined || Number.isNaN(n)) ? "—" : Number(n).toFixed(digits);
+
+    function draw(canvas, values, color) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "#2c3a30";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h - 16);
+      ctx.lineTo(w, h - 16);
+      ctx.stroke();
+      const pts = values.filter((v) => v !== null && v !== undefined && !Number.isNaN(v));
+      if (!pts.length) {
+        ctx.fillStyle = "#8ea394";
+        ctx.font = "12px sans-serif";
+        ctx.fillText("No samples yet", 8, 20);
+        return;
+      }
+      if (pts.length === 1) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#8ea394";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(String(pts[0]), 8, 20);
+        return;
+      }
+      let lo = Math.min(...pts);
+      let hi = Math.max(...pts);
+      if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+      const pad = (hi - lo) * 0.1;
+      lo -= pad; hi += pad;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      values.forEach((v, i) => {
+        if (v === null || v === undefined || Number.isNaN(v)) return;
+        const x = (i / (values.length - 1)) * (w - 8) + 4;
+        const y = h - 18 - ((v - lo) / (hi - lo)) * (h - 28);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function render(samples) {
+      const status = document.getElementById("status");
+      const pills = document.getElementById("pills");
+      pills.innerHTML = "";
+      if (!samples.length) {
+        status.textContent = "Waiting for the first sample.";
+        ["c-v", "c-i", "c-t", "c-s"].forEach((id) => draw(document.getElementById(id), [], "#fff"));
+        document.getElementById("rows").innerHTML = "";
+        return;
+      }
+      const last = samples[samples.length - 1];
+      status.textContent = `Last sample ${last.received_at} · ${samples.length} stored in this view`;
+      document.getElementById("pack").innerHTML = `${fmt(last.pack_v, 3)}<span class="u">V</span>`;
+      document.getElementById("amps").innerHTML = `${fmt(last.current_a, 3)}<span class="u">A</span>`;
+      document.getElementById("temp").innerHTML = `${fmt(last.temp_c, 1)}<span class="u">°C</span>`;
+      document.getElementById("soc").innerHTML = `${fmt(last.soc, 1)}<span class="u">%</span>`;
+
+      const flags = [];
+      if (last.cutoff) flags.push(["cutoff", "fault"]);
+      (last.faults || []).forEach((f) => flags.push([f, "fault"]));
+      (last.warnings || []).forEach((f) => flags.push([f, "warn"]));
+      if (!flags.length) flags.push(["in limits", "ok"]);
+      flags.forEach(([name, kind]) => {
+        const el = document.createElement("span");
+        el.className = `pill ${kind}`;
+        el.textContent = name;
+        pills.appendChild(el);
+      });
+
+      draw(document.getElementById("c-v"), samples.map((s) => s.pack_v), "#7fd0c4");
+      draw(document.getElementById("c-i"), samples.map((s) => s.current_a), "#e2b656");
+      draw(document.getElementById("c-t"), samples.map((s) => s.temp_c), "#ef8b6a");
+      draw(document.getElementById("c-s"), samples.map((s) => s.soc), "#9bd36a");
+
+      const body = document.getElementById("rows");
+      body.innerHTML = "";
+      samples.slice(-8).reverse().forEach((s) => {
+        const tr = document.createElement("tr");
+        const flagsText = [...(s.faults || []), ...(s.warnings || [])].join(" ") || (s.cutoff ? "cutoff" : "");
+        const cells = (s.cells || []).map((v) => Number(v).toFixed(3)).join(", ");
+        tr.innerHTML = `<td>${s.received_at}</td><td>${fmt(s.pack_v, 3)}</td><td>${cells}</td><td>${fmt(s.current_a, 3)}</td><td>${fmt(s.temp_c, 1)}</td><td>${fmt(s.soc, 1)}</td><td>${flagsText}</td>`;
+        body.appendChild(tr);
+      });
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/telemetry?limit=240");
+        const body = await res.json();
+        render(body.samples || []);
+      } catch (err) {
+        document.getElementById("status").textContent = "Dashboard request failed. Is the server running?";
+      }
+    }
+    poll();
+    setInterval(poll, 1000);
+  </script>
+</body>
+</html>

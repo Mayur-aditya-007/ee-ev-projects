@@ -1,0 +1,24 @@
+* Async buck, 12 V to 5 V, about 2 A, 100 kHz.
+* Open in LTspice with File > Open, then run the transient analysis.
+* Educational netlist for a bench 12 V supply. This is not a mains converter.
+* D is solved from Vout = D*Vin - (1-D)*Vf with Vf = 0.4 V, so D = 5.4/12.4.
+* L and C are rounded stock values near the calculator output (about 51 uH and 17 uF).
+
+.param Vin=12 Vf=0.4 Vout=5 Iout=2 fsw=100k
+.param D={(Vout+Vf)/(Vin+Vf)}
+.param L=47u C=100u Rout={Vout/Iout}
+
+Vsrc in 0 {Vin}
+Vgate gate 0 PULSE(0 1 0 10n 10n {D/fsw} {1/fsw})
+S1 in sw gate 0 PSW
+.model PSW SW(Ron=20m Roff=1Meg Vt=0.5 Vh=0)
+D1 0 sw DSK
+.model DSK D(Is=200u Rs=20m N=1.1 Cjo=200p Vj=0.4 M=0.4)
+L1 sw out {L}
+C1 out 0 {C} IC=0
+R1 out 0 {Rout}
+
+.tran 0 5m 0 50n startup
+.options plotwinsize=0
+.probe V(out) I(L1) V(sw)
+.end

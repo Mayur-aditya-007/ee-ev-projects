@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python tools
+        run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Test
+        run: pytest
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-esp32-6.9.0-${{ hashFiles('**/platformio.ini') }}
+          restore-keys: pio-esp32-6.9.0-
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Build ESP32 firmware
+        run: |
+          pio run -d 01-battery-monitoring-system/firmware
+          pio run -d 02-can-bus-network/firmware
+          pio run -d 03-dc-dc-buck-converter/firmware
+          pio run -d 04-bldc-motor-control/firmware
